@@ -76,8 +76,8 @@
           throw new Error("Unknown capture mode");
       }
 
-      await fpc.outputResult(dataUrl, output);
-      fpc.notify("success", DONE_LABEL[output] || "Captured");
+      const label = await fpc.outputResult(dataUrl, output);
+      fpc.notify("success", label || DONE_LABEL[output] || "Captured");
       return { success: true };
     } catch (e) {
       if (e.message === "cancelled") return { success: true, cancelled: true };

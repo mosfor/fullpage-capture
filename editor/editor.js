@@ -480,11 +480,12 @@
       // rather than exporting the uncropped canvas behind the preview.
       if (pendingCrop) applyCrop();
       const blob = await fpc.canvasToPngBlob(composeExport());
-      // Firefox ClipboardItem only accepts image/png
-      await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": blob }),
-      ]);
-      showToast("Copied ✓");
+      const settings = await fpc.getSettings();
+      const copied = await fpc.copyImage(
+        blob,
+        fpc.buildFilename(settings.filenameTemplate, "png", meta),
+      );
+      showToast(copied === "file" ? "Saved ✓" : "Copied ✓");
     } catch (e) {
       showToast("✗ " + e.message, true);
     }
@@ -498,16 +499,13 @@
       const blob = await fpc.canvasToPngBlob(composeExport());
       const settings = await fpc.getSettings();
       const encoded = await fpc.encodeForSave(blob, settings);
-      const result = await browser.runtime.sendMessage({
-        action: "download",
-        dataUrl: await fpc.blobToDataUrl(encoded.blob),
-        // The editor tab's own title/hostname would be wrong for {title}
-        // and {domain} — use the captured page's, passed via pendingEdit.
-        filename: fpc.buildFilename(settings.filenameTemplate, encoded.ext, meta),
-        saveAs: settings.saveAs,
-      });
-      if (!result || !result.success)
-        throw new Error((result && result.error) || "Download failed");
+      // The editor tab's own title/hostname would be wrong for {title}
+      // and {domain} — use the captured page's, passed via pendingEdit.
+      await fpc.saveBlob(
+        encoded.blob,
+        fpc.buildFilename(settings.filenameTemplate, encoded.ext, meta),
+        settings.saveAs,
+      );
       showToast("Saved ✓");
     } catch (e) {
       showToast("✗ " + e.message, true);

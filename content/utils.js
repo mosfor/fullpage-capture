@@ -348,6 +348,61 @@
     };
   };
 
+  // Fenix rejects image clipboard writes (NotAllowedError) and never
+  // settles browser.downloads.download, including for https and blob URLs.
+  // A download-attribute click in a content document opens the native sheet.
+  // runtime.getPlatformInfo is background-only, so this reads the page UA,
+  // which content scripts and the editor tab both see.
+  fpc.isAndroid = function isAndroid() {
+    return /Android/.test(navigator.userAgent);
+  };
+
+  fpc.offerDownload = function offerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.documentElement.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+
+  fpc.saveBlob = async function saveBlob(blob, filename, saveAs) {
+    if (await fpc.isAndroid()) {
+      fpc.offerDownload(blob, filename);
+      return;
+    }
+    const dlResult = await browser.runtime.sendMessage({
+      action: "download",
+      dataUrl: await fpc.blobToDataUrl(blob),
+      filename,
+      saveAs,
+    });
+    if (!dlResult || !dlResult.success)
+      throw new Error((dlResult && dlResult.error) || "Download failed");
+  };
+
+  // Returns "clipboard" when the PNG is on the clipboard, or "file" when
+  // Android refused the image write and the capture was offered as a download.
+  fpc.copyImage = async function copyImage(blob, filename) {
+    try {
+      // Firefox ClipboardItem only accepts image/png
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": blob }),
+      ]);
+      return "clipboard";
+    } catch (e) {
+      if (!(e && e.name === "NotAllowedError" && await fpc.isAndroid())) throw e;
+      const settings = await fpc.getSettings();
+      fpc.offerDownload(
+        blob,
+        filename || fpc.buildFilename(settings.filenameTemplate, "png"),
+      );
+      return "file";
+    }
+  };
+
   fpc.outputResult = async function outputResult(image, output) {
     const blob = image instanceof Blob
       ? image
@@ -366,19 +421,13 @@
     } else if (output === "file") {
       const settings = await fpc.getSettings();
       const encoded = await fpc.encodeForSave(blob, settings);
-      const dlResult = await browser.runtime.sendMessage({
-        action: "download",
-        dataUrl: await fpc.blobToDataUrl(encoded.blob),
-        filename: fpc.buildFilename(settings.filenameTemplate, encoded.ext),
-        saveAs: settings.saveAs,
-      });
-      if (!dlResult.success)
-        throw new Error(dlResult.error || "Download failed");
-    } else {
-      // Firefox ClipboardItem only accepts image/png
-      await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": blob }),
-      ]);
+      await fpc.saveBlob(
+        encoded.blob,
+        fpc.buildFilename(settings.filenameTemplate, encoded.ext),
+        settings.saveAs,
+      );
+    } else if (await fpc.copyImage(blob) === "file") {
+      return "Saved to file";
     }
   };
 })();
