@@ -348,11 +348,8 @@
     };
   };
 
-  // Fenix rejects image clipboard writes (NotAllowedError) and never
-  // settles browser.downloads.download, including for https and blob URLs.
-  // A download-attribute click in a content document opens the native sheet.
-  // runtime.getPlatformInfo is background-only, so this reads the page UA,
-  // which content scripts and the editor tab both see.
+  // runtime.getPlatformInfo is background-only. Content scripts and the
+  // editor tab both see the page UA.
   fpc.isAndroid = function isAndroid() {
     return /Android/.test(navigator.userAgent);
   };
@@ -368,6 +365,10 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 
+  // Fenix rejects image clipboard writes (NotAllowedError) and never
+  // settles browser.downloads.download (bug 1538348), including for https
+  // and blob URLs. A download-attribute click in a content document opens
+  // the native sheet.
   fpc.saveBlob = async function saveBlob(blob, filename, saveAs) {
     if (await fpc.isAndroid()) {
       fpc.offerDownload(blob, filename);
@@ -383,8 +384,6 @@
       throw new Error((dlResult && dlResult.error) || "Download failed");
   };
 
-  // Returns "clipboard" when the PNG is on the clipboard, or "file" when
-  // Android refused the image write and the capture was offered as a download.
   fpc.copyImage = async function copyImage(blob, filename) {
     try {
       // Firefox ClipboardItem only accepts image/png

@@ -28,7 +28,7 @@
   const saveBtn = document.getElementById("saveBtn");
 
   let baseImg = null; // HTMLImageElement at natural capture size
-  let meta = { title: "", domain: "" }; // source page, for filename tokens
+  let sourcePageMeta = { title: "", domain: "" };
   let ops = []; // committed annotations + crops, in order
   let redoStack = [];
   let tool = "select";
@@ -57,8 +57,8 @@
       return;
     }
 
-    meta.title = pending.title || "";
-    meta.domain = pending.domain || "";
+    sourcePageMeta.title = pending.title || "";
+    sourcePageMeta.domain = pending.domain || "";
 
     baseImg = await fpc.loadImage(pending.dataUrl);
     // One-shot handoff: consume it only after the image decoded, so a
@@ -483,7 +483,7 @@
       const settings = await fpc.getSettings();
       const copied = await fpc.copyImage(
         blob,
-        fpc.buildFilename(settings.filenameTemplate, "png", meta),
+        fpc.buildFilename(settings.filenameTemplate, "png", sourcePageMeta),
       );
       showToast(copied === "file" ? "Saved ✓" : "Copied ✓");
     } catch (e) {
@@ -499,11 +499,9 @@
       const blob = await fpc.canvasToPngBlob(composeExport());
       const settings = await fpc.getSettings();
       const encoded = await fpc.encodeForSave(blob, settings);
-      // The editor tab's own title/hostname would be wrong for {title}
-      // and {domain} — use the captured page's, passed via pendingEdit.
       await fpc.saveBlob(
         encoded.blob,
-        fpc.buildFilename(settings.filenameTemplate, encoded.ext, meta),
+        fpc.buildFilename(settings.filenameTemplate, encoded.ext, sourcePageMeta),
         settings.saveAs,
       );
       showToast("Saved ✓");
