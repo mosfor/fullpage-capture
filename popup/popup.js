@@ -365,12 +365,19 @@ async function capture() {
 
   let result;
   try {
-    result = await browser.tabs.sendMessage(tab.id, {
+    // Resolve the platform before sending. Awaiting it afterwards lets a
+    // fast capture click its download link while this popup is still open,
+    // and Fenix ignores that click.
+    const closeForDownload = settings.outputMode !== "edit"
+      && (await browser.runtime.getPlatformInfo()).os === "android";
+    const pending = browser.tabs.sendMessage(tab.id, {
       action: "triggerCapture",
       mode,
       output: settings.outputMode,
       windowId: tab.windowId,
     });
+    if (closeForDownload) window.close();
+    result = await pending;
   } catch (e) {
     result = { success: false, error: e.message };
   }
