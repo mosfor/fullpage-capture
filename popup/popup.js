@@ -276,14 +276,23 @@ function render() {
   sizeCard();
 }
 
+let placedMode = null;
+
 function placePuck() {
   const btn = modes.querySelector("button.on");
   if (!btn) return;
+  const animate = placedMode !== null && placedMode !== mode;
+  placedMode = mode;
+  if (!animate) puck.style.transition = "none";
   const host = modes.getBoundingClientRect();
   const box = btn.getBoundingClientRect();
   puck.style.width = box.width + "px";
   puck.style.height = box.height + "px";
   puck.style.transform = `translate(${box.left - host.left}px, ${box.top - host.top}px)`;
+  if (!animate) {
+    puck.getBoundingClientRect();
+    puck.style.transition = "";
+  }
 }
 
 function shutterContent(m, out) {
