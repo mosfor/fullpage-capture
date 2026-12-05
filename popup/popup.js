@@ -16,8 +16,8 @@ const CONTENT_SCRIPTS = [
   "/content/content.js",
 ];
 
-const SVG = (body, extra = "") =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${body}</svg>`;
+const SVG = (body, strokeWidth = 2) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
 const MODES = [
   { id: "fullPage", label: "Full page", name: "full page", key: "1", waiting: null, desc: "The whole page, top to bottom, in one image",
@@ -40,7 +40,7 @@ const OUTPUTS = [
   { id: "edit", label: "Edit", done: "Opening editor",
     icon: SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>') },
 ];
-const CHECK = SVG('<polyline points="20 6 9 17 4 12"/>', 'stroke-width="3"');
+const CHECK = SVG('<polyline points="20 6 9 17 4 12"/>', 3);
 
 // Icons are constant SVG strings authored above; parse them into nodes so
 // nothing is ever assigned through innerHTML.
