@@ -72,6 +72,7 @@
     const MAX_CANVAS_PIXELS = 100e6;
 
     fpc.disableScrollEffects();
+    fpc.blockPageScroll();
     try {
       await triggerLazyLoad(dims);
 
@@ -122,6 +123,7 @@
       fpc.restoreFixed();
       fpc.restoreScrollEffects();
       fpc.scroll(dims.scrollX, dims.scrollY);
+      fpc.unblockPageScroll();
     }
   };
 
