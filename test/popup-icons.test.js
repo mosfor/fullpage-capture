@@ -1,8 +1,3 @@
-// Popup icons are parsed as SVG XML and inserted into the viewfinder.
-// An ill-formed icon becomes Firefox's XML error page.
-//
-// Run with: node test/popup-icons.test.js
-
 "use strict";
 
 const fs = require("fs");
