@@ -100,8 +100,7 @@ header h1 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-
 .thumb { max-height: 122px; }
 .thumb img { display: block; width: 100%; }
 .thumb img.viewport { max-height: 122px; object-fit: cover; object-position: top; }
-/* Full-page preview taller than the frame: pan down and back slowly so the
-   whole page is seen; the highlight covers the thumb, meaning "all of it". */
+.thumb img.fit { height: 122px; object-fit: contain; object-position: center; }
 .thumb img.pan { animation: pan var(--pan-dur, 8s) ease-in-out 1.2s infinite alternate; }
 @keyframes pan { from { transform: translateY(0); } to { transform: translateY(calc(-100% + 122px)); } }
 .sheet { padding: 8px; }

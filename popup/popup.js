@@ -173,10 +173,12 @@ async function loadFullThumbnail() {
       thumbFull.src = dataUrl;
     });
     // Pan speed follows the page length: ~1 s per 500 px, within 4–14 s
+    const framePx = 122;
     const cssHeight = thumbFull.naturalHeight * (150 / thumbFull.naturalWidth);
-    const minPanOverflow = 24;
+    const frameMultiple = cssHeight / framePx;
     thumbFull.style.setProperty("--pan-dur", Math.max(4, Math.min(14, cssHeight / 60)) + "s");
-    thumbFull.dataset.pan = cssHeight - 122 > minPanOverflow ? "1" : "";
+    thumbFull.classList.toggle("fit", frameMultiple > 1 && frameMultiple <= 1.5);
+    thumbFull.dataset.pan = frameMultiple > 1.5 ? "1" : "";
     fullThumb = "ready";
     render();
   } catch (e) {
