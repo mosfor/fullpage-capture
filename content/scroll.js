@@ -138,6 +138,45 @@
     }
   };
 
+  // Page scripts do not share this content script's window.scrollTo.
+  let savedPageScroll = null;
+
+  fpc.blockPageScroll = function blockPageScroll() {
+    const page = window.wrappedJSObject;
+    if (!page || savedPageScroll) return;
+    savedPageScroll = {
+      scrollTo: page.scrollTo,
+      scroll: page.scroll,
+      scrollBy: page.scrollBy,
+      elScrollTo: page.Element.prototype.scrollTo,
+      elScroll: page.Element.prototype.scroll,
+      elScrollBy: page.Element.prototype.scrollBy,
+      elInto: page.Element.prototype.scrollIntoView,
+    };
+    const noop = exportFunction(function () {}, page);
+    page.scrollTo = noop;
+    page.scroll = noop;
+    page.scrollBy = noop;
+    page.Element.prototype.scrollTo = noop;
+    page.Element.prototype.scroll = noop;
+    page.Element.prototype.scrollBy = noop;
+    page.Element.prototype.scrollIntoView = noop;
+  };
+
+  fpc.unblockPageScroll = function unblockPageScroll() {
+    const page = window.wrappedJSObject;
+    const saved = savedPageScroll;
+    if (!page || !saved) return;
+    page.scrollTo = saved.scrollTo;
+    page.scroll = saved.scroll;
+    page.scrollBy = saved.scrollBy;
+    page.Element.prototype.scrollTo = saved.elScrollTo;
+    page.Element.prototype.scroll = saved.elScroll;
+    page.Element.prototype.scrollBy = saved.elScrollBy;
+    page.Element.prototype.scrollIntoView = saved.elInto;
+    savedPageScroll = null;
+  };
+
   fpc.getScrollPos = function getScrollPos() {
     const el = fpc.getScrollContainer();
     if (el) return { x: el.scrollLeft, y: el.scrollTop };
