@@ -366,6 +366,28 @@ async function capture(driver, url) {
     });
     check("scroll-pin: page scrollTo works after capture", Math.abs(pinApi - 400) < 3, `scrollY ${pinApi}`);
 
+    console.log("fixture: scroll-pin-scrolltop.html (page assigns scrollTop, direct path)");
+    png = await capture(driver, `http://127.0.0.1:${PORT}/scroll-pin-scrolltop.html`);
+    const vhTop = await driver.executeScript("return document.documentElement.clientHeight");
+    check("scrolltop-pin height = 3600", png.height === 3600, `got ${png.height}`);
+    check("scrolltop-pin header painted once (top)",
+      near(px(png, 600, 20), [0, 0, 255]), `got ${px(png, 600, 20)}`);
+    check("scrolltop-pin header not stamped at the pinned scroll offset",
+      !near(px(png, 600, 3600 - vhTop + 20), [0, 0, 255]),
+      `got ${px(png, 600, 3600 - vhTop + 20)}`);
+    checkGrid(png, "scrolltop-pin", 600, 3600 - vhTop + 24);
+    checkGrid(png, "scrolltop-pin", 600, 2000);
+    checkGrid(png, "scrolltop-pin", 600, 3560);
+    const topApi = await driver.executeScript(() => {
+      window.__pinScroll = false;
+      const root = document.scrollingElement;
+      root.scrollTop = 400;
+      root.scrollLeft = 0;
+      return root.scrollTop;
+    });
+    check("scrolltop-pin: page scrollTop works after capture", Math.abs(topApi - 400) < 3, `scrollTop ${topApi}`);
+
+    // --- fixture 11: lazy images below the fold, sources served slowly ---
     console.log("fixture: lazy.html (delayed lazy images, direct render path)");
     png = await capture(driver, `http://127.0.0.1:${PORT}/lazy.html`);
     check("lazy height = 3600", png.height === 3600, `got ${png.height}`);
