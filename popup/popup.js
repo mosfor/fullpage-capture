@@ -107,6 +107,7 @@ async function init() {
     error = "Can't capture this page";
   }
   render();
+  if (document.fonts) document.fonts.ready.then(() => { placePuck(); sizeCard(); });
 
   if (!restricted) {
     loadThumbnail();
@@ -231,12 +232,10 @@ function render() {
   app.className = `popup ${phase}${settingsOpen ? " settings" : ""}`;
   app.dataset.mode = mode;
 
-  // Mode strip
-  const idx = MODES.indexOf(m);
-  puck.style.transform = `translateX(calc(${idx} * (100% + 2px)))`;
   modes.querySelectorAll("button").forEach((b) => {
     b.classList.toggle("on", b.dataset.mode === mode);
   });
+  placePuck();
 
   // Chip
   $("chipIcon").replaceChildren(svgNode(phase === "success" ? CHECK : out.icon));
@@ -277,20 +276,40 @@ function render() {
   sizeCard();
 }
 
+let placedMode = null;
+
+function placePuck() {
+  const btn = modes.querySelector("button.on");
+  if (!btn) return;
+  const animate = placedMode !== null && placedMode !== mode;
+  placedMode = mode;
+  if (!animate) puck.style.transition = "none";
+  const host = modes.getBoundingClientRect();
+  const box = btn.getBoundingClientRect();
+  puck.style.width = box.width + "px";
+  puck.style.height = box.height + "px";
+  puck.style.transform = `translate(${box.left - host.left}px, ${box.top - host.top}px)`;
+  if (!animate) {
+    puck.getBoundingClientRect();
+    puck.style.transition = "";
+  }
+}
+
 function shutterContent(m, out) {
   const kbd = () => {
     const k = el("span", "kbd");
     k.append(el("b", "", "Alt"), el("b", "", "Shift"), el("b", "", m.key));
     return k;
   };
+  const action = (value) => el("span", "action", value);
   switch (phase) {
-    case "idle": return [`Capture ${m.name} `, kbd()];
-    case "waiting": return [m.waiting || "Capturing…"];
-    case "countdown": return ["Set up the page…"];
-    case "capturing": return ["Capturing…"];
-    case "success": return [out.done];
-    case "fail": return [`${error} `, el("span", "retry", "Retry")];
-    case "blocked": return [error];
+    case "idle": return [action(`Capture ${m.name}`), kbd()];
+    case "waiting": return [action(m.waiting || "Capturing…")];
+    case "countdown": return [action("Set up the page…")];
+    case "capturing": return [action("Capturing…")];
+    case "success": return [action(out.done)];
+    case "fail": return [action(error), el("span", "retry", "Retry")];
+    case "blocked": return [action(error)];
   }
   return [];
 }
