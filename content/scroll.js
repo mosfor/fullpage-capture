@@ -141,9 +141,41 @@
   // Page scripts do not share this content script's window.scrollTo.
   let savedPageScroll = null;
 
+  function scrollOffsetTargets() {
+    const found = [];
+    const add = (el) => {
+      if (el && !found.includes(el)) found.push(el);
+    };
+    add(document.scrollingElement);
+    add(fpc.getScrollContainer());
+    return found;
+  }
+
+  function lockScrollOffsets(page, nodes) {
+    for (const el of scrollOffsetTargets()) {
+      const node = el.wrappedJSObject;
+      if (!node || nodes.includes(node)) continue;
+      for (const prop of ["scrollTop", "scrollLeft"]) {
+        const native = Object.getOwnPropertyDescriptor(Element.prototype, prop);
+        const getter = exportFunction(function () {
+          return native.get.call(el);
+        }, page);
+        const setter = exportFunction(function () {}, page);
+        Object.defineProperty(node, prop, {
+          configurable: true,
+          enumerable: true,
+          get: getter,
+          set: setter,
+        });
+      }
+      nodes.push(node);
+    }
+  }
+
   fpc.blockPageScroll = function blockPageScroll() {
     const page = window.wrappedJSObject;
     if (!page || savedPageScroll) return;
+    const nodes = [];
     savedPageScroll = {
       scrollTo: page.scrollTo,
       scroll: page.scroll,
@@ -152,6 +184,7 @@
       elScroll: page.Element.prototype.scroll,
       elScrollBy: page.Element.prototype.scrollBy,
       elInto: page.Element.prototype.scrollIntoView,
+      nodes,
     };
     const noop = exportFunction(function () {}, page);
     page.scrollTo = noop;
@@ -161,12 +194,17 @@
     page.Element.prototype.scroll = noop;
     page.Element.prototype.scrollBy = noop;
     page.Element.prototype.scrollIntoView = noop;
+    lockScrollOffsets(page, nodes);
   };
 
   fpc.unblockPageScroll = function unblockPageScroll() {
     const page = window.wrappedJSObject;
     const saved = savedPageScroll;
     if (!page || !saved) return;
+    for (const node of saved.nodes) {
+      Reflect.deleteProperty(node, "scrollTop");
+      Reflect.deleteProperty(node, "scrollLeft");
+    }
     page.scrollTo = saved.scrollTo;
     page.scroll = saved.scroll;
     page.scrollBy = saved.scrollBy;
